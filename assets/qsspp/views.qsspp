@@ -1,0 +1,35 @@
+/* ------------------------------------------------------------------------- */
+/* TableView */
+QTableView {
+    border: none;
+    background-color: $form_bg_color;         /* background of table */
+    color: $text_foreground;                  /* text color */
+    gridline-color: $form_bg_color_hover;     /* grid lines */
+    selection-background-color: $form_bg_color_pressed;
+    selection-color: $text_foreground;
+}
+
+QTableView QHeaderView {
+    background: transparent;       /* laisse la couleur aux sections */
+}
+
+/* Header (horizontal & vertical) */
+QHeaderView::section {
+    background-color: $form_bg_color_hover;   /* header background */
+    color: $text_foreground;                  /* header text */
+    padding: 5px;
+    border: none;
+    font-weight: bold;
+}
+
+/* Selected row */
+QTableView::item:selected {
+    background-color: $form_bg_color_pressed;
+    color: $text_foreground;
+    border-radius: $form_radius;
+}
+
+/* Hover effect on row */
+QTableView::item:hover {
+    background-color: $form_bg_color_hover;
+}

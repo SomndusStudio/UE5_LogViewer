@@ -1,0 +1,5 @@
+/* cible ton tableau par son objectName si tu veux */
+#logTableView {
+    qproperty-colorWarning: #D99100;  /* ambré */
+    qproperty-colorError:   #C92A2A;  /* rouge */
+}
