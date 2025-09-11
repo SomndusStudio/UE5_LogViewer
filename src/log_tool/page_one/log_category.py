@@ -8,7 +8,7 @@ This controller binds a QLineEdit to a CategoryFilterProxy and applies
 a debounced text filter (AND across tokens, case-insensitive).
 """
 
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtWidgets, QtGui
 from typing import Optional
 
 
@@ -87,3 +87,99 @@ class CategorySearchController(QtCore.QObject):
 
     def force_apply(self):
         self._apply()
+
+def set_checks_by_predicate(model: QtGui.QStandardItemModel,
+                            role: int = QtCore.Qt.ItemDataRole.CheckStateRole,
+                            predicate=None):
+    """
+    Apply check state to each row using a predicate(row:int, text:str) -> bool.
+    True  -> Checked, False -> Unchecked.
+    """
+    if predicate is None:
+        return
+    rows = model.rowCount()
+    for r in range(rows):
+        idx = model.index(r, 0)
+        text = model.data(idx, QtCore.Qt.ItemDataRole.DisplayRole) or ""
+        state = QtCore.Qt.CheckState.Checked if predicate(r, text) else QtCore.Qt.CheckState.Unchecked
+        model.setData(idx, state, role)
+
+def on_cat_view_context_menu(self, pos: QtCore.QPoint):
+    """Context menu for category list (proxy-aware)."""
+    lv = self.ctx.ui_page_one().listViewLogCategory
+    proxy = self._cat_proxy
+    src = self._cat_model
+
+    pidx = lv.indexAt(pos)
+    gpos = lv.viewport().mapToGlobal(pos)
+
+    menu = QtWidgets.QMenu(lv)
+
+    def _checked_set_all(state: bool):
+        set_checks_by_predicate(src, predicate=lambda _r, _t: state)
+
+    def _checked_only(src_row: int):
+        set_checks_by_predicate(src, predicate=lambda r, _t: r == src_row)
+
+    def _checked_all_except(src_row: int):
+        set_checks_by_predicate(src, predicate=lambda r, _t: r != src_row)
+
+    def _invert_all():
+        for r in range(src.rowCount()):
+            idx = src.index(r, 0)
+            st = src.data(idx, QtCore.Qt.ItemDataRole.CheckStateRole)
+            new_state = QtCore.Qt.CheckState.Unchecked if st == QtCore.Qt.CheckState.Checked else QtCore.Qt.CheckState.Checked
+            src.setData(idx, new_state, QtCore.Qt.ItemDataRole.CheckStateRole)
+        # self._apply_category_filter_from_model()
+
+    # Row-specific actions (clicked on an item)
+    if pidx.isValid():
+        sidx = proxy.mapToSource(pidx)
+        src_row = sidx.row()
+        cat_text = sidx.data(QtCore.Qt.ItemDataRole.DisplayRole) or ""
+
+        act_only = menu.addAction(f"Check only '{cat_text}'")
+        act_except = menu.addAction(f"Check all except '{cat_text}'")
+        act_toggle = menu.addAction(f"Toggle '{cat_text}'")
+        menu.addSeparator()
+        act_all = menu.addAction("Check all")
+        act_none = menu.addAction("Uncheck all")
+        act_invert = menu.addAction("Invert selection")
+        menu.addSeparator()
+        act_copy = menu.addAction("Copy category name")
+
+        chosen = menu.exec(gpos)
+        if chosen is None:
+            return
+
+        if chosen is act_only:
+            _checked_only(src_row)
+        elif chosen is act_except:
+            _checked_all_except(src_row)
+        elif chosen is act_toggle:
+            idx = src.index(src_row, 0)
+            st = src.data(idx, QtCore.Qt.ItemDataRole.CheckStateRole)
+            new_state = QtCore.Qt.CheckState.Unchecked if st == QtCore.Qt.CheckState.Checked else QtCore.Qt.CheckState.Checked
+            src.setData(idx, new_state, QtCore.Qt.ItemDataRole.CheckStateRole)
+            self._apply_category_filter_from_model()
+        elif chosen is act_all:
+            _checked_set_all(True)
+        elif chosen is act_none:
+            _checked_set_all(False)
+        elif chosen is act_invert:
+            _invert_all()
+        elif chosen is act_copy:
+            QtWidgets.QApplication.clipboard().setText(cat_text)
+
+    # Blank-area actions (clicked on empty space)
+    else:
+        act_all = menu.addAction("Check all")
+        act_none = menu.addAction("Uncheck all")
+        act_invert = menu.addAction("Invert selection")
+        chosen = menu.exec(gpos)
+        if chosen is act_all:
+            _checked_set_all(True)
+        elif chosen is act_none:
+            _checked_set_all(False)
+        elif chosen is act_invert:
+            _invert_all()

@@ -27,7 +27,7 @@ class TextContainsFilter(LogFilter):
     def accepts(self, source_index: QtCore.QModelIndex, source_model: QtCore.QAbstractItemModel) -> bool:
         # Read the message from column 1 (DisplayRole). Adjust if you expose a MessageRole.
         msg_idx = source_model.index(source_index.row(), 1)
-        text = (source_model.data(msg_idx, QtCore.Qt.DisplayRole) or "")
+        text = (source_model.data(msg_idx, QtCore.Qt.ItemDataRole.DisplayRole) or "")
         if not self._tokens:
             return True
         low = text.lower()

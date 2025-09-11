@@ -6,7 +6,7 @@
 # by Wanderson M. Pimenta.
 
 from src.log_tool.gui.windows.ui_main_pages import Ui_MainPages
-from src.main_gui.config import load_app_config
+from src.main_gui.config import load_app_config, load_color_config
 from src.main_gui.core.json_settings import Settings
 from src.main_gui.core.qt_core import *
 from src.main_gui.core.theme import Theme
@@ -35,6 +35,7 @@ class UI_MainWindow(object):
         settings = Settings()
         self.settings = settings.items
         self.cfg = load_app_config()
+        self.log_color_cfg = load_color_config()
 
         # Load theme
         self.theme = Theme(base_dir=Settings.resource_path("assets"))

@@ -6,8 +6,8 @@ import re
 
 from PySide6 import QtCore
 
-SeverityRole       = QtCore.Qt.UserRole + 1
-CriticalBlockRole  = QtCore.Qt.UserRole + 2
+SeverityRole       = QtCore.Qt.ItemDataRole.UserRole + 1
+CriticalBlockRole  = QtCore.Qt.ItemDataRole.UserRole + 2
 
 
 RE_CRIT_HEADER = re.compile(r'===\s*Critical\s+error\s*:?\s*===', re.I)

@@ -68,6 +68,26 @@ QPushButton#title_button:pressed {
 }
 
 
+QMenu {
+    background-color: #1b1e23;
+    border: 1px solid #555555;
+    padding: 4px;
+}
+QMenu::item {
+    padding: 4px 24px;
+    background-color: transparent;
+}
+QMenu::item:selected {
+    background-color: #6c99f4;
+    color: #dce1ec;
+}
+QMenu::separator {
+    height: 1px;
+    background: #555555;
+    margin: 4px 8px;
+}
+
+
 QTableView {
     border: none;
     background-color: #1b1e23;         
@@ -84,7 +104,10 @@ QHeaderView::section {
     background-color: #21252d;   
     color: #8a95aa;                  
     padding: 5px;
-    border: none;
+    border-left: none;
+    border-right: 1px solid #555555;
+    border-top: none;
+    border-top: none;
     font-weight: bold;
 }
 

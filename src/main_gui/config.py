@@ -36,6 +36,7 @@ def _runtime_configs_dir() -> Path:
 
 
 CONFIG_FILE = _runtime_configs_dir() / "app_config.json"
+COLOR_CONFIG_FILE = _runtime_configs_dir() / "log_colors.json"
 
 
 def load_app_config() -> dict:
@@ -54,6 +55,21 @@ def load_app_config() -> dict:
     logger.info("Created default app config at %s", CONFIG_FILE)
     return dict(DEFAULT_APP_CONFIG)
 
+def load_color_config() -> dict:
+    """Load category color config from configs/log_colors.json (external)."""
+    try:
+        logger.debug("Trying color config at %s (exists=%s)", COLOR_CONFIG_FILE, COLOR_CONFIG_FILE.exists())
+        if COLOR_CONFIG_FILE.exists():
+            logger.info("Load color config file %s", COLOR_CONFIG_FILE)
+            return json.loads(COLOR_CONFIG_FILE.read_text(encoding="utf-8"))
+    except Exception as e:
+        logger.error("Failed to read color config %s: %s", COLOR_CONFIG_FILE, e)
+
+    # Si manquant ou invalide → on recrée un fichier vide par défaut
+    COLOR_CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
+    COLOR_CONFIG_FILE.write_text("{}", encoding="utf-8")
+    logger.info("Created default (empty) color config at %s", COLOR_CONFIG_FILE)
+    return {}
 
 def get_seven_zip_path(context) -> Path:
     """Return the 7z executable path configured by the user (or resolve via PATH)."""

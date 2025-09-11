@@ -18,7 +18,10 @@ QHeaderView::section {
     background-color: $form_bg_color_hover;   /* header background */
     color: $text_foreground;                  /* header text */
     padding: 5px;
-    border: none;
+    border-left: none;
+    border-right: 1px solid $separator_color;
+    border-top: none;
+    border-top: none;
     font-weight: bold;
 }
 

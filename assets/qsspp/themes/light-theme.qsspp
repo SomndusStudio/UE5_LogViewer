@@ -23,6 +23,8 @@ $context_color: #568af2;
 $context_hover : #6c99f4;
 $context_pressed : #4B5469;
 
+$separator_color: #3d3d3d;
+
 $text_title : #606C85;
 $text_foreground : #6B7894;
 $text_description : #7887A6;

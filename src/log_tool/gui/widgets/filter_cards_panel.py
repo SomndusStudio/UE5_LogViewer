@@ -52,17 +52,9 @@ class FilterCardsPanel(QtWidgets.QWidget):
         self._model = QtGui.QStandardItemModel(self)
         lv.setModel(self._model)
 
-        lv.clicked.connect(self._toggle_on_click_filter)
 
         # Forward item state changes to the signal
         self._model.itemChanged.connect(self._on_item_changed)
-
-    def _toggle_on_click_filter(self, index):
-        if not index.isValid():
-            return
-        st = self._model.data(index, Qt.CheckStateRole)
-        if st is not None:  # seulement si l’item est checkable
-            self._model.setData(index, Qt.Unchecked if st == Qt.Checked else Qt.Checked, Qt.CheckStateRole)
 
     def add_card(self, label: str, fid: str, checked: bool = False):
         """
@@ -80,8 +72,8 @@ class FilterCardsPanel(QtWidgets.QWidget):
         it = QtGui.QStandardItem(label)
         it.setEditable(False)
         it.setCheckable(True)
-        it.setCheckState(QtCore.Qt.Checked if checked else QtCore.Qt.Unchecked)
-        it.setData(fid, QtCore.Qt.UserRole + 1)  # store filter id
+        it.setCheckState(QtCore.Qt.CheckState.Checked if checked else QtCore.Qt.CheckState.Unchecked)
+        it.setData(fid, QtCore.Qt.ItemDataRole.UserRole + 1)  # store filter id
         # Optional: size hint for a more "card-like" appearance
         it.setSizeHint(QtCore.QSize(160, 32))
 
@@ -105,9 +97,9 @@ class FilterCardsPanel(QtWidgets.QWidget):
         """
         for row in range(self._model.rowCount()):
             it = self._model.item(row)
-            if it.data(QtCore.Qt.UserRole + 1) == fid:
+            if it.data(QtCore.Qt.ItemDataRole.UserRole + 1) == fid:
                 block = self._model.blockSignals(True)
-                it.setCheckState(QtCore.Qt.Checked if checked else QtCore.Qt.Unchecked)
+                it.setCheckState(QtCore.Qt.CheckState.Checked if checked else QtCore.Qt.CheckState.Unchecked)
                 self._model.blockSignals(block)
                 self.cardToggled.emit(fid, checked)
                 break
@@ -118,7 +110,7 @@ class FilterCardsPanel(QtWidgets.QWidget):
 
         Emits the `cardToggled` signal with the filter id and new checked state.
         """
-        fid = item.data(QtCore.Qt.UserRole + 1)
-        checked = (item.checkState() == QtCore.Qt.Checked)
+        fid = item.data(QtCore.Qt.ItemDataRole.UserRole + 1)
+        checked = (item.checkState() == QtCore.Qt.CheckState.Checked)
         if fid is not None:
             self.cardToggled.emit(str(fid), bool(checked))

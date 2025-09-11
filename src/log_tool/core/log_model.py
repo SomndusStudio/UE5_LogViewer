@@ -29,6 +29,14 @@ RE_VERBOSE = re.compile(r'\bVerbose:', re.I)
 RE_WARNING = re.compile(r'\bWarning:', re.I)
 RE_ERROR = re.compile(r'\b(Error|Fatal error|Critical error):', re.I)
 
+# Matches: [YYYY.MM.DD-HH.MM.SS:ms]
+TIME_REGEX = re.compile(r"\[(\d{4}\.\d{2}\.\d{2}-\d{2}\.\d{2}\.\d{2}:\d+)\]")
+CATEGORY_REGEX = re.compile(r"\b(Log\w+)\b")
+
+COL_LINE = 0
+COL_TIME = 1
+COL_CAT = 2
+COL_MSG = 3
 
 def classify_severity(text: str) -> Severity:
     """
@@ -62,6 +70,25 @@ def classify_severity(text: str) -> Severity:
         # Default case: treat as a normal log message
     return Severity.MESSAGE
 
+def extract_time(line: str) -> str:
+    m = TIME_REGEX.search(line)
+    return m.group(1) if m else ""
+
+def display_time(raw: str) -> str:
+    """
+    Convert '2025.08.27-19.34.23:317' -> '2025-08-27 19:34:23.317'.
+    Returns raw if parsing fails.
+    """
+    if not raw:
+        return ""
+    try:
+        date_str, t = raw.split("-", 1)     # '2025.08.27', '19.34.23:317'
+        yyyy, mm, dd = date_str.split(".")  # '2025','08','27'
+        hms, ms = t.split(":", 1)           # '19.34.23', '317'
+        hh, mi, ss = hms.split(".")
+        return f"{yyyy}-{mm}-{dd} {hh}:{mi}:{ss}.{ms}"
+    except Exception:
+        return raw
 
 class LogTableModel(QtCore.QAbstractTableModel):
     """
@@ -80,7 +107,7 @@ class LogTableModel(QtCore.QAbstractTableModel):
 
     Roles
     -----
-    Qt.DisplayRole
+    Qt.ItemDataRole.DisplayRole
         Returns the visible content (line number or log message).
     SeverityRole
         Returns the `Severity` of the line (NONE, WARNING, ERROR).
@@ -89,7 +116,7 @@ class LogTableModel(QtCore.QAbstractTableModel):
         otherwise False.
     """
 
-    HEADERS = ["#", "Message"]
+    HEADERS = ["#", "Time", "Category", "Message"]
 
     def __init__(self, lines=None, parent=None):
         """
@@ -102,7 +129,7 @@ class LogTableModel(QtCore.QAbstractTableModel):
         """
         super().__init__(parent)
         # Each row = (text: str, severity: Severity, in_critical_block: bool)
-        self._rows: list[tuple[str, Severity, bool]] = []
+        self._rows: list[tuple[str, str, Severity, bool]] = []
         if lines:
             self.load_lines(lines)
 
@@ -111,19 +138,33 @@ class LogTableModel(QtCore.QAbstractTableModel):
         return 0 if parent.isValid() else len(self._rows)
 
     def columnCount(self, parent=QtCore.QModelIndex()) -> int:
-        """Return the number of columns (always 2: line number, message)."""
-        return 0 if parent.isValid() else 2
+        """Return the number of columns"""
+        return 0 if parent.isValid() else len(self.HEADERS)
 
-    def data(self, index: QtCore.QModelIndex, role=QtCore.Qt.DisplayRole):
+    def data(self, index: QtCore.QModelIndex, role=QtCore.Qt.ItemDataRole.DisplayRole):
         """Return the data for a given cell and role."""
         if not index.isValid():
             return None
         row, col = index.row(), index.column()
-        text, sev, in_crit = self._rows[row]
+        time_str, text, sev, in_crit = self._rows[row]
 
-        if role == QtCore.Qt.DisplayRole:
-            # Column 0: line number, Column 1: log text
-            return (row + 1) if col == 0 else text
+        if role == QtCore.Qt.ItemDataRole.DisplayRole:
+            if col == COL_LINE:
+                # line number
+                return row + 1
+            elif col == COL_TIME:
+                return display_time(time_str)
+            elif col == COL_CAT:
+                # extract category from text
+                m = CATEGORY_REGEX.search(text)
+                return m.group(1) if m else ""
+            elif col == COL_MSG:
+                # remove category part from text for cleaner message
+                m = CATEGORY_REGEX.search(text)
+                if m:
+                    start = m.end()
+                    return text[start:].lstrip(" :")
+                return text
 
         if role == SeverityRole:
             return sev
@@ -133,9 +174,9 @@ class LogTableModel(QtCore.QAbstractTableModel):
 
         return None
 
-    def headerData(self, section, orientation, role=QtCore.Qt.DisplayRole):
+    def headerData(self, section, orientation, role=QtCore.Qt.ItemDataRole.DisplayRole):
         """Return header labels for the table view."""
-        if role == QtCore.Qt.DisplayRole and orientation == QtCore.Qt.Horizontal:
+        if role == QtCore.Qt.ItemDataRole.DisplayRole and orientation == QtCore.Qt.Horizontal:
             return self.HEADERS[section]
         return None
 
@@ -156,5 +197,8 @@ class LogTableModel(QtCore.QAbstractTableModel):
         """
         self.beginResetModel()
         marks = mark_critical_blocks(lines)  # List[bool], same length as `lines`
-        self._rows = [(ln, classify_severity(ln), marks[i]) for i, ln in enumerate(lines)]
+        self._rows = [
+            (extract_time(ln), ln, classify_severity(ln), marks[i])
+            for i, ln in enumerate(lines)
+        ]
         self.endResetModel()

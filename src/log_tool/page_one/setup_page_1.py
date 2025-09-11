@@ -80,7 +80,7 @@ class SetupPageOne(QObject):
 
         # TODO: Development mock → sets a sample log file path automatically
         self.ui_page_one().logFileLineEdit.setText(
-            "D:/Projects/ue_tools/ue_log_tools/DU_Online.log"
+            "D:/Projects/ue_tools/UE5_LogViewer/DU_Online.log"
         )
 
         # Initialize log-related UI (table view, filters, categories, etc.)

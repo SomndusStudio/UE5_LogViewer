@@ -72,5 +72,29 @@ QPushButton#title_button:pressed {
     background-color: $tbar_btn_bg_color_pressed;
 }
 
+/* ------------------------------------------------------------------------- */
+/* QMenu */
+QMenu {
+    background-color: $dark_one;
+    border: 1px solid $separator_color;
+    padding: 4px;
+}
+
+QMenu::item {
+    padding: 4px 24px;
+    background-color: transparent;
+}
+
+QMenu::item:selected {
+    background-color: $context_hover;
+    color: $text_active;
+}
+
+QMenu::separator {
+    height: 1px;
+    background: $separator_color;
+    margin: 4px 8px;
+}
+
 @import "views.qsspp";
 @import "log.qsspp";
